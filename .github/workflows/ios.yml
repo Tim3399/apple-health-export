@@ -15,7 +15,7 @@ on:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-26
     env:
       BUNDLE_ID: ${{ vars.BUNDLE_ID || 'io.github.tim3399.healthexport' }}
       DEVELOPMENT_TEAM: ${{ vars.DEVELOPMENT_TEAM }}

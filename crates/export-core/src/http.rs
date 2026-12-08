@@ -243,6 +243,26 @@ mod tests {
     }
 
     #[test]
+    fn mood_and_medication_wire_format() {
+        // Contract with the life dashboard (README, section Gesundheit).
+        let changes = [
+            Change::Upsert(state_of_mind()),
+            Change::Upsert(dose_taken()),
+        ];
+        let r =
+            build_request(&target(TargetKind::Dashboard), "d", "b", &changes, T0, None).unwrap();
+        let v: serde_json::Value = serde_json::from_slice(&r.body).unwrap();
+        let mood = &v["samples"][0];
+        assert_eq!(mood["type"], "stateOfMind");
+        assert_eq!(mood["value"], -0.25);
+        assert_eq!(mood["meta"]["labels"], "stressed,drained");
+        let dose = &v["samples"][1];
+        assert_eq!(dose["type"], "medicationDoseEvent");
+        assert_eq!(dose["meta"]["medication"], "Testmedikament");
+        assert_eq!(dose["meta"]["status"], "taken");
+    }
+
+    #[test]
     fn classification() {
         assert_eq!(classify(204), Outcome::Delivered);
         assert_eq!(classify(0), Outcome::Retry);

@@ -19,6 +19,13 @@ enum HealthTypes {
 
     static var sampleTypes: [HKSampleType] {
         quantities.map { HKQuantityType($0.0) } + categories.map { HKCategoryType($0) } + [HKWorkoutType.workoutType()]
+            + MindAndMeds.sampleTypes
+    }
+
+    /// Types for `requestAuthorization(read:)`; dose events use per-object authorization.
+    static var readTypes: Set<HKObjectType> {
+        Set(quantities.map { HKQuantityType($0.0) } + categories.map { HKCategoryType($0) }
+            + [HKWorkoutType.workoutType()] + MindAndMeds.readTypes)
     }
 
     static func unit(for type: HKQuantityType) -> HKUnit? {
@@ -28,6 +35,7 @@ enum HealthTypes {
     /// Short name used on the wire, e.g. `stepCount`.
     static func kind(_ type: HKSampleType) -> String {
         if type == HKWorkoutType.workoutType() { return "workout" }
+        if let k = MindAndMeds.kind(type) { return k }
         return type.identifier
             .replacingOccurrences(of: "HKQuantityTypeIdentifier", with: "")
             .replacingOccurrences(of: "HKCategoryTypeIdentifier", with: "")

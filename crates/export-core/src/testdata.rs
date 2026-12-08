@@ -57,3 +57,51 @@ pub fn reminder() -> Reminder {
         notes: None,
     }
 }
+
+pub fn state_of_mind() -> Sample {
+    Sample {
+        uuid: "00000000-0000-4000-8000-000000000003".into(),
+        kind: "stateOfMind".into(),
+        start_ms: T0,
+        end_ms: T0,
+        value: Some(-0.25),
+        unit: None,
+        category: None,
+        source: "iPhone".into(),
+        device: None,
+        metadata: vec![
+            MetaEntry {
+                key: "labels".into(),
+                value: "stressed,drained".into(),
+            },
+            MetaEntry {
+                key: "kind".into(),
+                value: "momentaryEmotion".into(),
+            },
+        ],
+    }
+}
+
+pub fn dose_taken() -> Sample {
+    Sample {
+        uuid: "00000000-0000-4000-8000-000000000004".into(),
+        kind: "medicationDoseEvent".into(),
+        start_ms: T0,
+        end_ms: T0,
+        value: Some(1.0),
+        unit: Some("count".into()),
+        category: None,
+        source: "iPhone".into(),
+        device: None,
+        metadata: vec![
+            MetaEntry {
+                key: "medication".into(),
+                value: "Testmedikament".into(),
+            },
+            MetaEntry {
+                key: "status".into(),
+                value: "taken".into(),
+            },
+        ],
+    }
+}

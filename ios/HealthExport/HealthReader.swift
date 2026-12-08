@@ -7,7 +7,8 @@ final class HealthReader {
     let store = HKHealthStore()
 
     func requestAuthorization() async throws {
-        try await store.requestAuthorization(toShare: [], read: Set(HealthTypes.sampleTypes))
+        try await store.requestAuthorization(toShare: [], read: HealthTypes.readTypes)
+        try await MindAndMeds.requestMedicationAccess(store)
     }
 
     /// Must run in `application(_:didFinishLaunchingWithOptions:)` so the handlers exist
@@ -29,6 +30,7 @@ final class HealthReader {
     /// with the new anchor (one transaction on the Rust side).
     func pull(_ type: HKSampleType, into engine: ExportEngine, limit: Int = 5_000) async throws -> UInt64 {
         let kind = HealthTypes.kind(type)
+        if kind == "medicationDoseEvent" { await MindAndMeds.refreshMedicationNames(store) }
         var total: UInt64 = 0
         while true {
             let anchor = try engine.anchor(kind: kind).flatMap {
@@ -87,6 +89,11 @@ final class HealthReader {
             default: nil
             }
         }
+        if let extra = MindAndMeds.convert(s) {
+            value = extra.value
+            unit = extra.unit
+            meta += extra.meta
+        } else {
         switch s {
         case let q as HKQuantitySample:
             guard let u = HealthTypes.unit(for: q.quantityType) else { return nil }
@@ -103,6 +110,7 @@ final class HealthReader {
             }
         default:
             return nil
+        }
         }
         return Sample(
             uuid: s.uuid.uuidString,
