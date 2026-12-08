@@ -35,6 +35,7 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         NSHealthShareUsageDescription: Liest deine Health-Daten, um sie an dein eigenes Dashboard oder in Dateien zu exportieren.
         NSRemindersFullAccessUsageDescription: Exportiert deine Erinnerungen an dein eigenes Dashboard.
+        NSCameraUsageDescription: Scannt den Kopplungscode deines Dashboards.
         NSLocalNetworkUsageDescription: Sendet Daten an dein Dashboard im Heimnetz.
         BGTaskSchedulerPermittedIdentifiers: [io.github.tim3399.healthexport.refresh]
         UIBackgroundModes: [fetch]

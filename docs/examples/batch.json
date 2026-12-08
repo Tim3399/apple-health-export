@@ -1,0 +1,117 @@
+{
+  "batch_id": "dashboard-1-11",
+  "deleted": [
+    {
+      "kind": "stepCount",
+      "uuid": "00000000-0000-4000-8000-000000000099"
+    }
+  ],
+  "device_id": "dev-1",
+  "reminders": [
+    {
+      "completed": true,
+      "completed_at": "2026-12-07T08:00:00.001Z",
+      "due": "2026-12-07T08:00:00.000Z",
+      "id": "rem-1",
+      "list": "Test",
+      "notes": "synthetisch",
+      "priority": 1,
+      "title": "Testeintrag"
+    }
+  ],
+  "samples": [
+    {
+      "end": "2026-12-07T08:01:00.000Z",
+      "source": "Synthetic",
+      "start": "2026-12-07T08:00:00.000Z",
+      "type": "stepCount",
+      "unit": "count",
+      "uuid": "00000000-0000-4000-8000-000000000001",
+      "value": 1234.0
+    },
+    {
+      "end": "2026-12-07T08:01:00.000Z",
+      "source": "Synthetic",
+      "start": "2026-12-07T08:00:00.000Z",
+      "type": "activeEnergyBurned",
+      "unit": "kcal",
+      "uuid": "00000000-0000-4000-8000-000000000002",
+      "value": 88.5
+    },
+    {
+      "end": "2026-12-07T08:01:00.000Z",
+      "source": "Synthetic",
+      "start": "2026-12-07T08:00:00.000Z",
+      "type": "bodyMass",
+      "unit": "kg",
+      "uuid": "00000000-0000-4000-8000-000000000003",
+      "value": 80.2
+    },
+    {
+      "end": "2026-12-07T08:01:00.000Z",
+      "source": "Synthetic",
+      "start": "2026-12-07T08:00:00.000Z",
+      "type": "bodyFatPercentage",
+      "unit": "%",
+      "uuid": "00000000-0000-4000-8000-000000000004",
+      "value": 0.18
+    },
+    {
+      "end": "2026-12-07T08:01:00.000Z",
+      "source": "Synthetic",
+      "start": "2026-12-07T08:00:00.000Z",
+      "type": "restingHeartRate",
+      "unit": "count/min",
+      "uuid": "00000000-0000-4000-8000-000000000005",
+      "value": 55.0
+    },
+    {
+      "category": 3,
+      "end": "2026-12-07T08:01:00.000Z",
+      "source": "Synthetic",
+      "start": "2026-12-07T08:00:00.000Z",
+      "type": "sleepAnalysis",
+      "uuid": "00000000-0000-4000-8000-000000000006"
+    },
+    {
+      "end": "2026-12-07T08:01:00.000Z",
+      "meta": {
+        "activeEnergyKcal": "250",
+        "activityType": "37"
+      },
+      "source": "Synthetic",
+      "start": "2026-12-07T08:00:00.000Z",
+      "type": "workout",
+      "unit": "s",
+      "uuid": "00000000-0000-4000-8000-000000000008",
+      "value": 1800.0
+    },
+    {
+      "end": "2026-12-07T08:01:00.000Z",
+      "meta": {
+        "medication": "Testmedikament",
+        "status": "taken"
+      },
+      "source": "Synthetic",
+      "start": "2026-12-07T08:00:00.000Z",
+      "type": "medicationDoseEvent",
+      "unit": "count",
+      "uuid": "00000000-0000-4000-8000-000000000009",
+      "value": 1.0
+    },
+    {
+      "end": "2026-12-07T08:01:00.000Z",
+      "meta": {
+        "kind": "daily",
+        "labels": "calm,grateful"
+      },
+      "source": "Synthetic",
+      "start": "2026-12-07T08:00:00.000Z",
+      "type": "stateOfMind",
+      "uuid": "00000000-0000-4000-8000-000000000010",
+      "value": 0.5
+    }
+  ],
+  "schema": 1,
+  "sent_at": "2026-12-07T08:00:00.000Z"
+}

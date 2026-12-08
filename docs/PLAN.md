@@ -52,7 +52,7 @@ Zusätzlich (laut Dashboard-Plan): Erinnerungen via EventKit mitexportieren.
 
 ## 6. Status
 
-- Erledigt: Repo, Rust-Core mit Tests, Swift-Hülle (ungetestet, kein Mac), CI.
+- Erledigt: Rust-Core mit 34 Tests inkl. Vertragstest gegen das Dashboard, Swift-Hülle mit QR-Scanner (ungetestet, kein Mac), CI, Doku (README, WIRE-FORMAT, TESTING).
 - Dashboard-Seite fertig (2026-12-08): `POST /api/health/ingest`, Bearer, Idempotenz über `batch_id`; 200 ok, 400 kaputter Batch, 401 neu koppeln, 503 gesperrt (Retry). Kopplung vorerst `http://<LAN-IP>:8088/...` ohne Fingerprint, bis HTTPS gebaut ist.
 
 ### Stimmung und Medikamente (2026-12-08, für das Dashboard)

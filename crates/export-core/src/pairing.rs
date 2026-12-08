@@ -132,4 +132,25 @@ mod tests {
         assert_eq!(p.token, token);
         assert_eq!(p.cert_sha256, None);
     }
+
+    #[test]
+    fn name_defaults_and_space_encodings() {
+        let t = "0123456789abcdef".repeat(4);
+        let p = parse_pairing(&format!("ahexport://pair?url=http://h/i&token={t}")).unwrap();
+        assert_eq!(p.name, "Dashboard");
+        let p = parse_pairing(&format!(
+            "ahexport://pair?url=http://h/i&token={t}&name=A%20B"
+        ))
+        .unwrap();
+        assert_eq!(p.name, "A B");
+        assert!(
+            parse_pairing(&format!(
+                "ahexport://pair?url=http://h/i&token={t}&name=%G1"
+            ))
+            .is_err()
+        );
+        assert!(
+            parse_pairing(&format!("ahexport://pair?url=http://h/i&token={t}&name=%2")).is_err()
+        );
+    }
 }

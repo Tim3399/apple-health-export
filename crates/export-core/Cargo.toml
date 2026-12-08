@@ -21,3 +21,6 @@ hmac = "0.13"
 sha2 = "0.11"
 thiserror = "2"
 uniffi = { version = "0.33", optional = true }
+
+[dev-dependencies]
+serde = { version = "1", features = ["derive"] }

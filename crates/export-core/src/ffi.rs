@@ -146,3 +146,101 @@ pub fn hex_sha256(data: Vec<u8>) -> String {
     use sha2::{Digest, Sha256};
     http::hex(&Sha256::digest(&data))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::http::TargetKind;
+    use crate::testdata::*;
+
+    fn engine() -> Arc<ExportEngine> {
+        ExportEngine::new(":memory:".into(), "dev".into()).unwrap()
+    }
+
+    fn target(kind: TargetKind) -> TargetConfig {
+        TargetConfig {
+            id: "t".into(),
+            kind,
+            url: "http://192.168.178.20:8088/api/health/ingest".into(),
+            cert_sha256: None,
+        }
+    }
+
+    #[test]
+    fn send_report_cycle() {
+        let e = engine();
+        e.add_target("t".into()).unwrap();
+        e.ingest_health(
+            "stepCount".into(),
+            vec![steps()],
+            vec![],
+            Some(b"A".to_vec()),
+        )
+        .unwrap();
+        assert_eq!(e.anchor("stepCount".into()).unwrap(), Some(b"A".to_vec()));
+
+        let PlannedSend::Send { batch_id, request } = e
+            .next_request(target(TargetKind::Dashboard), 100, T0, Some("tok".into()))
+            .unwrap()
+        else {
+            panic!("expected Send")
+        };
+        assert!(request.headers.iter().any(|h| h.value == "Bearer tok"));
+
+        // Dashboard locked (503): retry later with the same batch.
+        assert_eq!(
+            e.report("t".into(), batch_id.clone(), 503, T0).unwrap(),
+            Outcome::Retry
+        );
+        assert_eq!(
+            e.next_request(target(TargetKind::Dashboard), 100, T0, None)
+                .unwrap(),
+            PlannedSend::WaitUntil {
+                unix_ms: T0 + 30_000
+            }
+        );
+        let PlannedSend::Send {
+            batch_id: again, ..
+        } = e
+            .next_request(target(TargetKind::Dashboard), 100, T0 + 30_000, None)
+            .unwrap()
+        else {
+            panic!("expected Send")
+        };
+        assert_eq!(again, batch_id);
+        assert_eq!(
+            e.report("t".into(), again, 200, T0).unwrap(),
+            Outcome::Delivered
+        );
+        assert_eq!(e.pending_count("t".into()).unwrap(), 0);
+        assert_eq!(
+            e.next_request(target(TargetKind::Dashboard), 100, T0, None)
+                .unwrap(),
+            PlannedSend::Idle
+        );
+    }
+
+    #[test]
+    fn influx_skips_batches_it_cannot_use() {
+        let e = engine();
+        e.add_target("t".into()).unwrap();
+        e.ingest_reminders(vec![reminder()]).unwrap();
+        assert_eq!(
+            e.next_request(target(TargetKind::Influx), 100, T0, None)
+                .unwrap(),
+            PlannedSend::Idle
+        );
+        assert_eq!(e.pending_count("t".into()).unwrap(), 0);
+    }
+
+    #[test]
+    fn exported_helpers() {
+        assert_eq!(
+            hex_sha256(b"abc".to_vec()),
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
+        assert!(encode_csv(vec![steps()]).starts_with(crate::encode::CSV_HEADER));
+        assert_eq!(encode_ndjson(vec![steps(), sleep()]).lines().count(), 2);
+        assert!(parse_pairing("x".into()).is_err());
+    }
+}

@@ -12,5 +12,5 @@ jobs:
         with:
           components: rustfmt, clippy
       - run: cargo fmt --check
-      - run: cargo clippy -p export-core --all-features -- -D warnings
-      - run: cargo test -p export-core
+      - run: cargo clippy -p export-core --all-features --all-targets -- -D warnings
+      - run: cargo test -p export-core --all-features

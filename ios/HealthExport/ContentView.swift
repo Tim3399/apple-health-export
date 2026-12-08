@@ -7,6 +7,7 @@ struct ContentView: View {
     @State private var error: String?
     @State private var exportURL: URL?
     @State private var days = 30
+    @State private var scanning = false
 
     var body: some View {
         NavigationStack {
@@ -19,6 +20,9 @@ struct ContentView: View {
                         Button("Jetzt synchronisieren") { Task { await sync.syncAll() } }
                         Button("Entkoppeln", role: .destructive) { try? sync.unpair() }
                     } else {
+                        if QRScanner.isAvailable {
+                            Button("QR-Code scannen") { scanning = true }
+                        }
                         TextField("Kopplungscode (ahexport://pair?…)", text: $code, axis: .vertical)
                             .textInputAutocapitalization(.never).autocorrectionDisabled()
                         Button("Koppeln") {
@@ -42,6 +46,13 @@ struct ContentView: View {
                 if let error { Section("Fehler") { Text(error).foregroundStyle(.red) } }
             }
             .navigationTitle("Health Export")
+            .sheet(isPresented: $scanning) {
+                QRScanner { code in
+                    scanning = false
+                    do { try sync.pair(code: code) } catch { self.error = "\(error)" }
+                }
+                .ignoresSafeArea()
+            }
         }
     }
 

@@ -355,4 +355,74 @@ mod tests {
         assert_eq!(backoff_ms(2), 60_000);
         assert_eq!(backoff_ms(50), 6 * 3_600_000);
     }
+
+    #[test]
+    fn survives_restart() {
+        let path = std::env::temp_dir().join(format!(
+            "ahe-outbox-{}-{}.sqlite",
+            std::process::id(),
+            line!()
+        ));
+        let p = path.to_str().unwrap();
+        let batch_id;
+        {
+            let mut o = Outbox::open(p).unwrap();
+            o.add_target("dash").unwrap();
+            o.ingest_health("stepCount", &[steps(), sleep()], &[], Some(b"A1"))
+                .unwrap();
+            batch_id = ready(o.next_batch("dash", 1, 0).unwrap()).0;
+            o.fail("dash", &batch_id, 0).unwrap();
+        }
+        // App killed and relaunched: anchor, queue and in-flight batch are still there.
+        let mut o = Outbox::open(p).unwrap();
+        assert_eq!(o.anchor("stepCount").unwrap().as_deref(), Some(&b"A1"[..]));
+        assert_eq!(o.pending_count("dash").unwrap(), 2);
+        assert_eq!(
+            o.next_batch("dash", 1, 0).unwrap(),
+            NextBatch::Waiting { until_ms: 30_000 }
+        );
+        let (again, c) = ready(o.next_batch("dash", 1, 30_000).unwrap());
+        assert_eq!(again, batch_id);
+        assert_eq!(c, vec![Change::Upsert(steps())]);
+        o.ack("dash", &again).unwrap();
+        assert_eq!(o.pending_count("dash").unwrap(), 1);
+        drop(o);
+        for suffix in ["", "-wal", "-shm"] {
+            let _ = std::fs::remove_file(format!("{p}{suffix}"));
+        }
+    }
+
+    #[test]
+    fn deletions_are_queued() {
+        let mut o = Outbox::open_in_memory().unwrap();
+        o.add_target("dash").unwrap();
+        let d = Deletion {
+            uuid: "u".into(),
+            kind: "stepCount".into(),
+        };
+        assert_eq!(
+            o.ingest_health("stepCount", &[], std::slice::from_ref(&d), None)
+                .unwrap(),
+            1
+        );
+        let (_, c) = ready(o.next_batch("dash", 10, 0).unwrap());
+        assert_eq!(c, vec![Change::Delete(d)]);
+    }
+
+    #[test]
+    fn unknown_target_is_an_error_not_a_panic() {
+        let o = Outbox::open_in_memory().unwrap();
+        assert!(o.next_batch("nope", 10, 0).is_err());
+    }
+
+    #[test]
+    fn ack_with_wrong_batch_id_changes_nothing() {
+        let mut o = Outbox::open_in_memory().unwrap();
+        o.add_target("dash").unwrap();
+        o.ingest_health("stepCount", &[steps()], &[], None).unwrap();
+        let (id, _) = ready(o.next_batch("dash", 10, 0).unwrap());
+        assert!(!o.ack("dash", "other").unwrap());
+        assert_eq!(o.pending_count("dash").unwrap(), 1);
+        assert!(o.ack("dash", &id).unwrap());
+    }
 }

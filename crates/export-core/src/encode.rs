@@ -150,4 +150,31 @@ mod tests {
         );
         assert!(lines[1].starts_with("sleepAnalysis,source=iPhone category=4i,"));
     }
+
+    #[test]
+    fn csv_quotes_newlines() {
+        let mut s = steps();
+        s.source = "a\nb".into();
+        assert!(csv(&[s]).contains(",\"a\nb\","));
+    }
+
+    #[test]
+    fn influx_skips_non_finite_values() {
+        let mut s = steps();
+        s.value = Some(f64::NAN);
+        assert_eq!(influx_lines(&[s]), "");
+    }
+
+    #[test]
+    fn influx_negative_and_fraction() {
+        let mut s = steps();
+        s.kind = "stateOfMind".into();
+        s.value = Some(-0.25);
+        s.unit = None;
+        s.device = None;
+        assert_eq!(
+            influx_lines(&[s]),
+            "stateOfMind,source=Watch value=-0.25,duration_ms=3600000i 1796630400000\n"
+        );
+    }
 }
