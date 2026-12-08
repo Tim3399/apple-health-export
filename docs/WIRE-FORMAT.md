@@ -1,80 +1,80 @@
-# Wire-Format (Schema 1)
+# Wire format (schema 1)
 
-Gilt für das Life-Dashboard und den generischen Webhook. Ein vollständiges, aus dem Code erzeugtes Beispiel steht in [examples/batch.json](examples/batch.json); ein Test sorgt dafür, dass es aktuell bleibt.
+Used for the life dashboard and the generic webhook. A complete example generated from the code is in [examples/batch.json](examples/batch.json); a test keeps it up to date.
 
 ## Request
 
 ```
-POST <url aus dem Kopplungscode>
+POST <url from the pairing code>
 Content-Type: application/json
-Authorization: Bearer <token>          (Dashboard)
+Authorization: Bearer <token>          (dashboard)
 Idempotency-Key: <batch_id>
-X-Timestamp / X-Signature              (nur Webhook, siehe unten)
+X-Timestamp / X-Signature              (webhook only, see below)
 ```
 
 ## Batch
 
-| Feld | Typ | Bedeutung |
+| Field | Type | Meaning |
 |---|---|---|
-| `schema` | Zahl | immer `1` |
-| `device_id` | String | zufällige ID dieses iPhones |
-| `batch_id` | String | gleich bei Wiederholung desselben Batches |
-| `sent_at` | String | RFC 3339 UTC |
-| `samples` | Liste | neue oder geänderte Samples |
-| `deleted` | Liste | `{uuid, kind}` gelöschter Samples |
-| `reminders` | Liste | Erinnerungen (vollständiger Stand je Eintrag) |
+| `schema` | number | always `1` |
+| `device_id` | string | random ID of this iPhone |
+| `batch_id` | string | identical when the same batch is retried |
+| `sent_at` | string | RFC 3339 UTC |
+| `samples` | list | new or changed samples |
+| `deleted` | list | `{uuid, kind}` of deleted samples |
+| `reminders` | list | reminders (full state per item) |
 
 ## Sample
 
-| Feld | Typ | Pflicht | Bedeutung |
+| Field | Type | Required | Meaning |
 |---|---|---|---|
-| `uuid` | String | ja | HealthKit-UUID, Schlüssel für Upsert und Löschen |
-| `type` | String | ja | siehe Typen |
-| `start`, `end` | String | ja | RFC 3339 UTC mit Millisekunden, z. B. `2026-12-07T08:00:00.000Z` |
-| `value` | Zahl | nein | Messwert in `unit` |
-| `unit` | String | nein | HealthKit-Einheit, z. B. `count`, `kg`, `count/min` |
-| `category` | Zahl | nein | Rohwert bei Kategorien (Schlafphase) |
-| `source` | String | ja | App oder Gerät, das den Wert erfasst hat |
-| `device` | String | nein | Gerätename |
-| `meta` | Map String→String | nein | Zusatzinfos, siehe Typen |
+| `uuid` | string | yes | HealthKit UUID, key for upsert and delete |
+| `type` | string | yes | see types |
+| `start`, `end` | string | yes | RFC 3339 UTC with milliseconds, e.g. `2026-12-07T08:00:00.000Z` |
+| `value` | number | no | value in `unit` |
+| `unit` | string | no | HealthKit unit, e.g. `count`, `kg`, `count/min` |
+| `category` | number | no | raw value for category types (sleep stage) |
+| `source` | string | yes | app or device that recorded the value |
+| `device` | string | no | device name |
+| `meta` | map string→string | no | extra info, see types |
 
-## Typen
+## Types
 
 | `type` | `value` / `unit` | `meta` |
 |---|---|---|
-| `stepCount` | Schritte / `count` | |
+| `stepCount` | steps / `count` | |
 | `activeEnergyBurned` | kcal / `kcal` | |
 | `bodyMass` | kg / `kg` | |
-| `bodyFatPercentage` | Anteil 0–1 / `%` | |
+| `bodyFatPercentage` | fraction 0–1 / `%` | |
 | `heartRate`, `restingHeartRate` | / `count/min` | |
 | `heartRateVariabilitySDNN` | / `ms` | |
 | `bloodPressureSystolic`, `bloodPressureDiastolic` | / `mmHg` | |
-| `sleepAnalysis` | – | `category` = HealthKit-Schlafphase |
-| `workout` | Dauer / `s` | `activityType` (HealthKit-Rohwert), `activeEnergyKcal` |
-| `stateOfMind` | Valenz −1…1 | `labels` = kommagetrennte Wörter (z. B. `calm,grateful`), `kind` = `daily` oder `momentary` |
-| `medicationDoseEvent` | Dosis / Einheit aus Health | `medication` = Spitzname oder Name, `status` = `taken`, `skipped`, `snoozed`, `notInteracted`, `notLogged`, `notificationNotSent`, `scheduled` = geplanter Zeitpunkt (falls geplant) |
+| `sleepAnalysis` | – | `category` = HealthKit sleep stage |
+| `workout` | duration / `s` | `activityType` (HealthKit raw value), `activeEnergyKcal` |
+| `stateOfMind` | valence −1…1 | `labels` = comma-separated words (e.g. `calm,grateful`), `kind` = `daily` or `momentary` |
+| `medicationDoseEvent` | dose / unit from Health | `medication` = nickname or name, `status` = `taken`, `skipped`, `snoozed`, `notInteracted`, `notLogged`, `notificationNotSent`, `scheduled` = scheduled time (if scheduled) |
 
-Das Dashboard wertet bei `medicationDoseEvent` nur `status = taken` aus.
+For `medicationDoseEvent` the dashboard only counts `status = taken`.
 
 ## Reminder
 
-`id`, `title`, `list`, `due` (optional), `completed`, `completed_at` (optional), `priority`, `notes` (optional). Zeitpunkte als RFC 3339 UTC.
+`id`, `title`, `list`, `due` (optional), `completed`, `completed_at` (optional), `priority`, `notes` (optional). Times as RFC 3339 UTC.
 
-## Antworten
+## Responses
 
-| Status | App macht |
+| Status | App behaviour |
 |---|---|
-| 2xx | Batch bestätigt, nächster Batch |
-| 401, 403 | „neu koppeln“ anzeigen, später erneut |
-| 408, 425, 429, 5xx, Netzfehler | später erneut (30 s, verdoppelt, höchstens 6 h) |
-| andere 4xx (z. B. 400) | Fehler anzeigen, später erneut; blockiert die Warteschlange dieses Ziels |
+| 2xx | batch acknowledged, next batch |
+| 401, 403 | shows "re-pair", retries later |
+| 408, 425, 429, 5xx, network error | retries later (30 s, doubling, at most 6 h) |
+| other 4xx (e.g. 400) | shows the error, retries later; blocks this destination's queue |
 
-## Kopplungscode
+## Pairing code
 
-`ahexport://pair?url=<pct>&token=<mind. 32 Zeichen>&fp=<SHA-256 hex, optional>&name=<pct>`
+`ahexport://pair?url=<pct>&token=<at least 32 chars>&fp=<SHA-256 hex, optional>&name=<pct>`
 
-`fp` ist Pflicht bei `https://` und wird dann gepinnt. Bei `http://` fehlt es.
+`fp` is required for `https://` and is then pinned. For `http://` it is absent.
 
-## Webhook-Signatur
+## Webhook signature
 
-`X-Timestamp: <Unix-Sekunden>` und `X-Signature: sha256=<hex(HMAC-SHA256(secret, "<X-Timestamp>.<body>"))>`.
+`X-Timestamp: <Unix seconds>` and `X-Signature: sha256=<hex(HMAC-SHA256(secret, "<X-Timestamp>.<body>"))>`.

@@ -1,84 +1,84 @@
 # apple-health-export
 
-Eigene iOS-App, die Apple-Health-Daten und Erinnerungen automatisch an Ziele schickt, die du selbst betreibst, vor allem an das eigene Life-Dashboard im Heimnetz. Sie ersetzt Health Auto Export, damit du genau weißt, was mit den Daten passiert. Es gibt keine Cloud-Ziele und keine Analytics.
+An iOS app that automatically sends Apple Health data and Reminders to destinations you run yourself, above all a self-hosted life dashboard on the home network. It replaces Health Auto Export so you know exactly what happens to your data. No cloud destinations, no analytics.
 
-Plan und Entscheidungen: [docs/PLAN.md](docs/PLAN.md) · Datenformat: [docs/WIRE-FORMAT.md](docs/WIRE-FORMAT.md) · Tests: [docs/TESTING.md](docs/TESTING.md)
+Plan and decisions: [docs/PLAN.md](docs/PLAN.md) · Data format: [docs/WIRE-FORMAT.md](docs/WIRE-FORMAT.md) · Tests: [docs/TESTING.md](docs/TESTING.md)
 
-## Was die App kann
+## Features
 
-| Ziel | Format | Status |
+| Destination | Format | Status |
 |---|---|---|
-| Life-Dashboard (LAN) | JSON-Batch per `POST`, Bearer-Token, Kopplung per QR-Code | fertig (Core getestet, App ungetestet) |
-| Datei | CSV oder NDJSON über das Teilen-Menü | fertig (Core getestet, App ungetestet) |
-| Webhook (beliebige URL) | gleiches JSON, `X-Signature` = HMAC-SHA256 | im Core, noch ohne UI |
-| InfluxDB v2 | Line Protocol | im Core, noch ohne UI |
+| Life dashboard (LAN) | JSON batch via `POST`, bearer token, pairing via QR code | done (core tested, app untested) |
+| File | CSV or NDJSON via the share sheet | done (core tested, app untested) |
+| Webhook (any URL) | same JSON, `X-Signature` = HMAC-SHA256 | in the core, no UI yet |
+| InfluxDB v2 | line protocol | in the core, no UI yet |
 
-Exportierte Daten: Gewicht, Körperfett, Schritte, Puls, Ruhepuls, HRV, aktive Energie, Blutdruck (systolisch/diastolisch), Schlaf, Workouts, Stimmung (`stateOfMind`, ab iOS 18), Medikamenten-Einnahmen (`medicationDoseEvent`, ab iOS 26) und Erinnerungen.
+Exported data: body mass, body fat, steps, heart rate, resting heart rate, HRV, active energy, blood pressure (systolic/diastolic), sleep, workouts, State of Mind (`stateOfMind`, iOS 18+), medication doses (`medicationDoseEvent`, iOS 26+) and Reminders.
 
-## Aufbau
+## Architecture
 
-Rust überall, wo es geht. Swift nur dort, wo Apple keine Alternative bietet.
+Rust wherever possible. Swift only where Apple offers no alternative.
 
 ```
-HealthKit / EventKit ──(Swift)──► export-core (Rust) ──► HttpRequest ──(Swift URLSession)──► Dashboard
-                                   │ Outbox in SQLite                ◄── HTTP-Status ──┘
-                                   │ Anchor + Daten atomar
-                                   └ Encoder: JSON, NDJSON, CSV, Influx
+HealthKit / EventKit ──(Swift)──► export-core (Rust) ──► HttpRequest ──(Swift URLSession)──► dashboard
+                                   │ SQLite outbox                   ◄── HTTP status ──┘
+                                   │ anchor + data in one transaction
+                                   └ encoders: JSON, NDJSON, CSV, Influx
 ```
 
-| Pfad | Sprache | Inhalt |
+| Path | Language | Contents |
 |---|---|---|
-| `crates/export-core` | Rust | Datenmodell, Outbox (SQLite: Anchor und Änderungen in einer Transaktion, eigener Cursor pro Ziel, Backoff), Encoder, Kopplungscode, HTTP-Requests bauen und Antworten bewerten (sans-IO), HMAC. |
-| `crates/export-core/tests` | Rust | Vertragstest gegen den Empfänger des Dashboards, Golden File für die Doku. |
-| `uniffi-bindgen` | Rust | Erzeugt die Swift-Bindings (UniFFI 0.33). |
-| `ios/HealthExport` | Swift | HealthKit (Anchored- und Observer-Queries, Background Delivery), EventKit, Keychain, URLSession mit Zertifikats-Pinning, QR-Scanner, SwiftUI. |
-| `scripts/build-xcframework.sh` | Bash | Rust für iOS bauen, Bindings erzeugen, XCFramework packen (nur macOS). |
-| `.github/workflows` | YAML | `rust.yml`: fmt, clippy, Tests unter Linux. `ios.yml`: Build auf `macos-26`, Upload zu TestFlight manuell oder monatlich. |
+| `crates/export-core` | Rust | Data model, outbox (SQLite: anchor and changes in one transaction, cursor per destination, backoff), encoders, pairing code, building HTTP requests and classifying responses (sans-IO), HMAC. |
+| `crates/export-core/tests` | Rust | Contract test against the dashboard's receiver, golden file for the docs. |
+| `uniffi-bindgen` | Rust | Generates the Swift bindings (UniFFI 0.33). |
+| `ios/HealthExport` | Swift | HealthKit (anchored and observer queries, background delivery), EventKit, Keychain, URLSession with certificate pinning, QR scanner, SwiftUI. |
+| `scripts/build-xcframework.sh` | Bash | Builds Rust for iOS, generates bindings, packs the XCFramework (macOS only). |
+| `.github/workflows` | YAML | `rust.yml`: fmt, clippy, tests on Linux. `ios.yml`: build on `macos-26`, TestFlight upload on demand or monthly. |
 
-### So läuft ein Sync
+### How a sync works
 
-1. HealthKit weckt die App, wenn sich Daten ändern (Observer-Query + Background Delivery). Manche Typen höchstens stündlich, z. B. Schritte ([Apple](https://developer.apple.com/documentation/healthkit/hkhealthstore/enablebackgrounddelivery%28for:frequency:withcompletion:%29)).
-2. Pro Typ liefert eine Anchored-Query neue und gelöschte Samples seit dem letzten Anchor ([Apple](https://developer.apple.com/documentation/healthkit/hkanchoredobjectquery)).
-3. Rust schreibt Änderungen und neuen Anchor in einer Transaktion in die Outbox. Ein Absturz kann also keine Daten verlieren.
-4. Rust baut den Batch, Swift sendet ihn, Rust bewertet die Antwort: 2xx bestätigt, 503/5xx/429/Netzfehler wiederholen (30 s, verdoppelt, höchstens 6 h), 401/403 heißt neu koppeln.
-5. Wiederholungen schicken denselben Batch mit derselben `batch_id`. Der Empfänger ersetzt Samples über die HealthKit-UUID, also entstehen keine Duplikate.
+1. HealthKit wakes the app when data changes (observer query + background delivery). Some types at most hourly, e.g. steps ([Apple](https://developer.apple.com/documentation/healthkit/hkhealthstore/enablebackgrounddelivery%28for:frequency:withcompletion:%29)).
+2. Per type, an anchored query returns new and deleted samples since the last anchor ([Apple](https://developer.apple.com/documentation/healthkit/hkanchoredobjectquery)).
+3. Rust writes the changes and the new anchor to the outbox in one transaction, so a crash cannot lose data.
+4. Rust builds the batch, Swift sends it, Rust classifies the response: 2xx acknowledges; 503/5xx/429/network error retries (30 s, doubling, at most 6 h); 401/403 means re-pair.
+5. Retries send the same batch with the same `batch_id`. The receiver upserts samples by HealthKit UUID, so there are no duplicates.
 
-Ist das iPhone gesperrt, kann HealthKit nicht gelesen werden ([Apple](https://developer.apple.com/documentation/healthkit/hkerror/code/errordatabaseinaccessible)). Der Sync holt das beim nächsten Wecken nach.
+While the iPhone is locked, HealthKit cannot be read ([Apple](https://developer.apple.com/documentation/healthkit/hkerror/code/errordatabaseinaccessible)). The next wake catches up.
 
-## Mit dem Dashboard koppeln
+## Pairing with the dashboard
 
-1. Im Dashboard die Gesundheit-App öffnen, „iPhone koppeln“ (Dashboard dafür über die LAN-Adresse öffnen, nicht `localhost`).
-2. In der App „QR-Code scannen“ oder den Code `ahexport://pair?url=…&token=…&name=…` einfügen.
-3. Beim ersten Senden fragt iOS nach dem Zugriff aufs lokale Netzwerk. Diese Frage kommt nur im Vordergrund; im Hintergrund blockiert iOS sonst still ([TN3179](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy)). Deshalb einmal „Jetzt synchronisieren“ drücken.
+1. In the dashboard, open the Health app and choose "iPhone koppeln" (open the dashboard via its LAN address for this, not `localhost`).
+2. In the app, tap "QR-Code scannen" or paste the code `ahexport://pair?url=…&token=…&name=…`.
+3. On the first send, iOS asks for local network access. This prompt only appears in the foreground; in the background iOS silently blocks instead ([TN3179](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy)). So tap "Jetzt synchronisieren" once.
 
-Medikamente gibst du in iOS pro Medikament frei. Danach sind die Einnahmen ohne weitere Abfrage lesbar ([WWDC25, Session 321](https://developer.apple.com/wwdc25/321/)).
+Medications are shared per medication in iOS. After that, their doses can be read without a further prompt ([WWDC25, session 321](https://developer.apple.com/wwdc25/321/)).
 
-## Datenschutz
+## Privacy
 
-- Daten gehen nur an Ziele, die du selbst koppelst oder einträgst. Es gibt keine Cloud-Ziele, kein Tracking und keine Drittanbieter-SDKs.
-- Tokens und Schlüssel liegen nur im iOS-Schlüsselbund (`AfterFirstUnlockThisDeviceOnly`), nie in der Outbox, im Repo oder in Logs.
-- Die Outbox liegt im App-Container mit Dateischutz `completeUntilFirstUserAuthentication` und enthält nur, was noch nicht bei allen Zielen angekommen ist.
-- Die Verbindung zum Dashboard ist **noch unverschlüsselt** (http im WLAN), bis das Dashboard HTTPS anbietet. Der Core unterstützt Zertifikats-Pinning schon (`fp` im Kopplungscode).
-- Tests verwenden ausschließlich synthetische Daten.
+- Data only goes to destinations you pair or enter yourself. No cloud destinations, no tracking, no third-party SDKs.
+- Tokens and keys live only in the iOS Keychain (`AfterFirstUnlockThisDeviceOnly`), never in the outbox, the repo or logs.
+- The outbox lives in the app container with file protection `completeUntilFirstUserAuthentication` and only holds what has not yet reached every destination.
+- The connection to the dashboard is **not encrypted yet** (http on the LAN) until the dashboard offers HTTPS. The core already supports certificate pinning (`fp` in the pairing code).
+- Tests use synthetic data only.
 
-## Bauen
+## Building
 
 ```sh
-cargo test -p export-core --all-features    # Linux, Windows oder macOS
-scripts/build-xcframework.sh                # nur macOS: Rust für iOS + Swift-Bindings
-cd ios && xcodegen generate                 # Xcode-Projekt erzeugen
+cargo test -p export-core --all-features    # Linux, Windows or macOS
+scripts/build-xcframework.sh                # macOS only: Rust for iOS + Swift bindings
+cd ios && xcodegen generate                 # generate the Xcode project
 ```
 
-Ohne Mac baut GitHub Actions alles (`ios.yml`).
+Without a Mac, GitHub Actions builds everything (`ios.yml`).
 
-### TestFlight einrichten (einmalig)
+### TestFlight setup (once)
 
-1. Mitglied im Apple Developer Program sein.
-2. In App Store Connect die App mit der Bundle-ID anlegen (Standard `io.github.tim3399.healthexport`, änderbar über die Repo-Variable `BUNDLE_ID`).
-3. In App Store Connect unter Users and Access, Integrations einen API-Key erstellen (Rolle Admin).
-4. Im GitHub-Repo eintragen: Variable `DEVELOPMENT_TEAM`, Secrets `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`.
-5. Actions, ios, „Run workflow“. TestFlight-Builds laufen nach 90 Tagen ab, daher baut der Workflow monatlich neu.
+1. Join the Apple Developer Program.
+2. In App Store Connect, create the app with the bundle ID (default `io.github.tim3399.healthexport`, override with the repo variable `BUNDLE_ID`).
+3. In App Store Connect under Users and Access, Integrations, create an API key (role Admin).
+4. In the GitHub repo, set the variable `DEVELOPMENT_TEAM` and the secrets `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`.
+5. Actions, ios, "Run workflow". TestFlight builds expire after 90 days, so the workflow rebuilds monthly.
 
-## Lizenz
+## License
 
 MIT
