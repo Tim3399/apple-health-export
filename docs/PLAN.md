@@ -53,7 +53,7 @@ Zusätzlich (laut Dashboard-Plan): Erinnerungen via EventKit mitexportieren.
 ## 6. Status
 
 - Erledigt: Repo, Rust-Core mit Tests, Swift-Hülle (ungetestet, kein Mac), CI.
-- Dashboard-Seite: Endpoint `POST /api/health/ingest` (Bearer, Upsert auf `uuid`, Dedupe per `Idempotency-Key`) + QR-Pairing fehlt noch.
+- Dashboard-Seite fertig (2026-12-08): `POST /api/health/ingest`, Bearer, Idempotenz über `batch_id`; 200 ok, 400 kaputter Batch, 401 neu koppeln, 503 gesperrt (Retry). Kopplung vorerst `http://<LAN-IP>:8088/...` ohne Fingerprint, bis HTTPS gebaut ist.
 
 ## 7. Offene Punkte (Tim)
 

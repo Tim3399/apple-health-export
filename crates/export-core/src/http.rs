@@ -250,5 +250,10 @@ mod tests {
         assert_eq!(classify(429), Outcome::Retry);
         assert_eq!(classify(401), Outcome::AuthFailed);
         assert_eq!(classify(422), Outcome::Rejected);
+        // Life dashboard contract: 200 ok, 400 broken batch, 401 re-pair, 503 locked.
+        assert_eq!(classify(200), Outcome::Delivered);
+        assert_eq!(classify(400), Outcome::Rejected);
+        assert_eq!(classify(401), Outcome::AuthFailed);
+        assert_eq!(classify(503), Outcome::Retry);
     }
 }

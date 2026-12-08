@@ -119,4 +119,17 @@ mod tests {
         .unwrap();
         assert_eq!(p.cert_sha256, None);
     }
+
+    #[test]
+    fn dashboard_code_format() {
+        // Exact format the life dashboard emits (plain http until it has TLS).
+        let token = "0123456789abcdef".repeat(4);
+        let p = parse_pairing(&format!(
+            "ahexport://pair?url=http%3A%2F%2F192.168.178.20%3A8088%2Fapi%2Fhealth%2Fingest&token={token}&name=Life+Dashboard"
+        ))
+        .unwrap();
+        assert_eq!(p.url, "http://192.168.178.20:8088/api/health/ingest");
+        assert_eq!(p.token, token);
+        assert_eq!(p.cert_sha256, None);
+    }
 }
