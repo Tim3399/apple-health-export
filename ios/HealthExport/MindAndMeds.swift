@@ -3,7 +3,7 @@ import HealthKit
 /// State of Mind (iOS 18) and Medications (iOS 26). Wire format agreed with the life
 /// dashboard:
 /// - `stateOfMind`: value = valence (-1...1), meta.labels = comma-separated label names,
-///   meta.kind = momentaryEmotion | dailyMood.
+///   meta.kind = daily | momentary.
 /// - `medicationDoseEvent`: value = dose quantity, meta.medication = name,
 ///   meta.status = taken | skipped | snoozed | notInteracted | notLogged | notificationNotSent.
 ///   Only `taken` counts as an intake; the dashboard filters on it.
@@ -53,7 +53,7 @@ enum MindAndMeds {
         if #available(iOS 18, *), let m = s as? HKStateOfMind {
             return (m.valence, nil, [
                 MetaEntry(key: "labels", value: m.labels.map(labelName).joined(separator: ",")),
-                MetaEntry(key: "kind", value: m.kind == .dailyMood ? "dailyMood" : "momentaryEmotion"),
+                MetaEntry(key: "kind", value: m.kind == .dailyMood ? "daily" : "momentary"),
             ])
         }
         if #available(iOS 26, *), let d = s as? HKMedicationDoseEvent {

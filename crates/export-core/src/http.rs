@@ -256,6 +256,7 @@ mod tests {
         assert_eq!(mood["type"], "stateOfMind");
         assert_eq!(mood["value"], -0.25);
         assert_eq!(mood["meta"]["labels"], "stressed,drained");
+        assert_eq!(mood["meta"]["kind"], "momentary");
         let dose = &v["samples"][1];
         assert_eq!(dose["type"], "medicationDoseEvent");
         assert_eq!(dose["meta"]["medication"], "Testmedikament");

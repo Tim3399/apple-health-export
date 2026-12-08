@@ -76,7 +76,7 @@ pub fn state_of_mind() -> Sample {
             },
             MetaEntry {
                 key: "kind".into(),
-                value: "momentaryEmotion".into(),
+                value: "momentary".into(),
             },
         ],
     }

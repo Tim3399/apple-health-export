@@ -56,7 +56,7 @@ Zusätzlich (laut Dashboard-Plan): Erinnerungen via EventKit mitexportieren.
 - Dashboard-Seite fertig (2026-12-08): `POST /api/health/ingest`, Bearer, Idempotenz über `batch_id`; 200 ok, 400 kaputter Batch, 401 neu koppeln, 503 gesperrt (Retry). Kopplung vorerst `http://<LAN-IP>:8088/...` ohne Fingerprint, bis HTTPS gebaut ist.
 
 ### Stimmung und Medikamente (2026-12-08, für das Dashboard)
-- `stateOfMind` (HKStateOfMind, ab iOS 18): `value` = Valenz −1…1, `meta.labels` = kommagetrennt, `meta.kind` ([Apple](https://developer.apple.com/documentation/healthkit/hkstateofmind)).
+- `stateOfMind` (HKStateOfMind, ab iOS 18): `value` = Valenz −1…1, `meta.labels` = kommagetrennt, `meta.kind` = daily|momentary ([Apple](https://developer.apple.com/documentation/healthkit/hkstateofmind)).
 - `medicationDoseEvent` (HKMedicationDoseEvent, ab iOS 26): `value` = Dosis, `meta.medication` = Spitzname oder Name, `meta.status` = taken/skipped/snoozed/notInteracted/notLogged/notificationNotSent ([Apple](https://developer.apple.com/documentation/healthkit/hkmedicationdoseevent/logstatus-swift.enum)). Das Dashboard zählt nur `taken`.
 - Medikamente werden pro Medikament freigegeben (Per-Object-Authorization); Dosis-Ereignisse sind danach ohne eigene Anfrage lesbar ([WWDC25 321](https://developer.apple.com/wwdc25/321/)).
 - Build braucht das iOS-26-SDK → CI-Runner `macos-26` ([GitHub](https://github.blog/changelog/2026-02-26-macos-26-is-now-generally-available-for-github-hosted-runners/)).
