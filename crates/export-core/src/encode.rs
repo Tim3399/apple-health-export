@@ -111,7 +111,7 @@ mod tests {
     #[test]
     fn csv_quotes_and_header() {
         let mut s = steps();
-        s.source = "Tims \"Watch\", v2".into();
+        s.source = "Alex \"Watch\", v2".into();
         let out = csv(&[s]);
         let mut lines = out.split("\r\n");
         assert_eq!(lines.next(), Some(CSV_HEADER));
@@ -119,7 +119,7 @@ mod tests {
             lines.next(),
             Some(
                 "00000000-0000-4000-8000-000000000001,stepCount,2026-12-07T08:00:00.000Z,\
-                 2026-12-07T09:00:00.000Z,1234,count,,\"Tims \"\"Watch\"\", v2\",Watch"
+                 2026-12-07T09:00:00.000Z,1234,count,,\"Alex \"\"Watch\"\", v2\",Watch"
             )
         );
     }
@@ -137,7 +137,7 @@ mod tests {
     #[test]
     fn influx_escaping_and_skip() {
         let mut s = steps();
-        s.source = "Apple Watch, Tim".into();
+        s.source = "Apple Watch, Alex".into();
         let mut w = steps();
         w.value = None;
         let out = influx_lines(&[s, w, sleep()]);
@@ -145,7 +145,7 @@ mod tests {
         assert_eq!(lines.len(), 2);
         assert_eq!(
             lines[0],
-            "stepCount,source=Apple\\ Watch\\,\\ Tim,unit=count,device=Watch \
+            "stepCount,source=Apple\\ Watch\\,\\ Alex,unit=count,device=Watch \
              value=1234,duration_ms=3600000i 1796630400000"
         );
         assert!(lines[1].starts_with("sleepAnalysis,source=iPhone category=4i,"));

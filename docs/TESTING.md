@@ -10,7 +10,7 @@ All test data is synthetic (`src/testdata.rs`, `tests/dashboard_contract.rs`). R
 
 | Area | Tests |
 |---|---|
-| Dashboard contract | `tests/dashboard_contract.rs`: a batch with every type is parsed by a copy of the receiver structs from life-dashboard `server/src/health.rs` (commit 0c43568); headers; a pairing code produced by the dashboard's own code is parsed correctly |
+| Dashboard contract | `tests/dashboard_contract.rs`: a batch with every type is parsed by a copy of the receiver structs of the reference server (a self-hosted dashboard); headers; a pairing code produced by the dashboard's own code is parsed correctly |
 | Docs | `docs/examples/batch.json` must match the output exactly (`UPDATE_GOLDEN=1 cargo test` regenerates it) |
 | Outbox | anchor and data atomic, batching, retry with the same ID, backoff, multiple destinations, removing a destination, app restart with a file DB, wrong batch ID, unknown destination |
 | Encoders | CSV quoting (comma, quotes, newline), NDJSON, Influx escaping, non-finite values |
@@ -23,11 +23,10 @@ CI (`rust.yml`) also checks `cargo fmt` and `clippy -D warnings`.
 
 ## What is not tested
 
-Without a Mac and an iPhone, the Swift part is untested. The `ios.yml` workflow is the first compiler to see it.
+The Swift app compiles in CI (`ios.yml`, simulator build) but has no automated tests and has not yet run on a device.
 
-| Part | Risk | How to check |
+| Part | Why | How to check |
 |---|---|---|
-| Swift compiles | API names taken from the docs | `ios.yml` on `macos-26` |
 | HealthKit background delivery | not supported in the Simulator ([Apple](https://developer.apple.com/documentation/healthkit/hkhealthstore/enablebackgrounddelivery%28for:frequency:withcompletion:%29)) | TestFlight build on the iPhone, change data in Health, check the dashboard |
 | Medications (iOS 26), per-object authorization | `requestPerObjectReadAuthorization` call never run | iPhone with iOS 26 |
 | Local network in the background | permission must be granted in the foreground first | tap "Jetzt synchronisieren", then close the app |

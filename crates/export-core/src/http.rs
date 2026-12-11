@@ -10,7 +10,7 @@ use crate::model::{Batch, Change, Sample};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "ffi", derive(uniffi::Enum))]
 pub enum TargetKind {
-    /// Own life dashboard: JSON batch, bearer token, pinned certificate.
+    /// Paired server (e.g. a self-hosted dashboard): JSON batch, bearer token, pinned certificate.
     Dashboard,
     /// Any URL: JSON batch, optional HMAC-SHA256 signature.
     Webhook,
@@ -244,7 +244,7 @@ mod tests {
 
     #[test]
     fn mood_and_medication_wire_format() {
-        // Contract with the life dashboard (README, section Gesundheit).
+        // Contract with the reference dashboard.
         let changes = [
             Change::Upsert(state_of_mind()),
             Change::Upsert(dose_taken()),
@@ -271,7 +271,7 @@ mod tests {
         assert_eq!(classify(429), Outcome::Retry);
         assert_eq!(classify(401), Outcome::AuthFailed);
         assert_eq!(classify(422), Outcome::Rejected);
-        // Life dashboard contract: 200 ok, 400 broken batch, 401 re-pair, 503 locked.
+        // Reference dashboard: 200 ok, 400 broken batch, 401 re-pair, 503 locked.
         assert_eq!(classify(200), Outcome::Delivered);
         assert_eq!(classify(400), Outcome::Rejected);
         assert_eq!(classify(401), Outcome::AuthFailed);

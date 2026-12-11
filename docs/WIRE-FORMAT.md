@@ -1,13 +1,13 @@
 # Wire format (schema 1)
 
-Used for the life dashboard and the generic webhook. A complete example generated from the code is in [examples/batch.json](examples/batch.json); a test keeps it up to date.
+Used for paired servers and the generic webhook. A complete example generated from the code is in [examples/batch.json](examples/batch.json); a test keeps it up to date.
 
 ## Request
 
 ```
 POST <url from the pairing code>
 Content-Type: application/json
-Authorization: Bearer <token>          (dashboard)
+Authorization: Bearer <token>          (paired server)
 Idempotency-Key: <batch_id>
 X-Timestamp / X-Signature              (webhook only, see below)
 ```
@@ -54,7 +54,7 @@ X-Timestamp / X-Signature              (webhook only, see below)
 | `stateOfMind` | valence −1…1 | `labels` = comma-separated words (e.g. `calm,grateful`), `kind` = `daily` or `momentary` |
 | `medicationDoseEvent` | dose / unit from Health | `medication` = nickname or name, `status` = `taken`, `skipped`, `snoozed`, `notInteracted`, `notLogged`, `notificationNotSent`, `scheduled` = scheduled time (if scheduled) |
 
-For `medicationDoseEvent` the dashboard only counts `status = taken`.
+For `medicationDoseEvent`, only `status = taken` means the dose was taken; receivers should filter on it.
 
 ## Reminder
 

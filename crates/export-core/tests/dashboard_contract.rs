@@ -1,8 +1,8 @@
-//! Contract test against the life dashboard's receiver.
+//! Contract test against the reference receiver (a self-hosted dashboard).
 //!
-//! The structs below are copied from life-dashboard `server/src/health.rs` (commit 0c43568,
-//! 2026-12-08), the code that deserializes `POST /api/health/ingest`. If the dashboard
-//! changes its types, update the copy here and make this test pass again.
+//! The structs below are a copy of the receiver's types that deserialize
+//! `POST /api/health/ingest`. If the receiver changes its types, update the copy here and
+//! make this test pass again.
 //!
 //! All data is synthetic.
 

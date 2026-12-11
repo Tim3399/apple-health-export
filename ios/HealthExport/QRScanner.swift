@@ -1,7 +1,7 @@
 import SwiftUI
 import VisionKit
 
-/// Scans the pairing QR code shown by the life dashboard ("iPhone koppeln").
+/// Scans the pairing QR code shown by the paired server.
 struct QRScanner: UIViewControllerRepresentable {
     let onCode: (String) -> Void
 
